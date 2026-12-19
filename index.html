@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mornag Plain · Land Cover Change 1985–2023 | Yasmine Garsaa</title>
+<meta name="description" content="Land-cover mapping of the Mornag plain (Tunisia) from 1985 to 2023 with Landsat, Sentinel-2 and machine learning (Random Forest, CART, SVM) in Google Earth Engine.">
+<meta property="og:title" content="Mornag Plain · Land Cover Change 1985–2023">
+<meta property="og:description" content="Satellite imagery + machine learning in Google Earth Engine. Interactive app.">
+<meta property="og:image" content="assets/img/app-swipe.jpg">
+<style>
+  :root{
+    --ink:#14201d; --muted:#5b6b66; --line:#dfe7e4; --bg:#f7faf9; --card:#ffffff;
+    --accent:#0f766e; --accent-2:#e9f5f3; --warn:#b45309;
+    --radius:14px; --max:1080px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+  a{color:var(--accent)}
+  .wrap{max-width:var(--max);margin:0 auto;padding:0 20px}
+  header.top{position:sticky;top:0;z-index:10;background:rgba(247,250,249,.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+  header.top .wrap{display:flex;align-items:center;justify-content:space-between;height:56px}
+  header.top a.home{font-weight:700;text-decoration:none;color:var(--ink)}
+  header.top nav a{margin-left:18px;text-decoration:none;color:var(--muted);font-size:14px}
+  header.top nav a:hover{color:var(--accent)}
+
+  .hero{padding:56px 0 28px}
+  .eyebrow{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700}
+  h1{font-size:clamp(30px,4.4vw,46px);line-height:1.12;margin:10px 0 14px;letter-spacing:-.01em}
+  .lead{font-size:18px;color:var(--muted);max-width:760px;margin:0 0 22px}
+  .tags{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 26px;padding:0;list-style:none}
+  .tags li{font-size:13px;padding:4px 10px;border-radius:999px;background:var(--accent-2);color:var(--accent);font-weight:600}
+  .btns{display:flex;flex-wrap:wrap;gap:12px}
+  .btn{display:inline-block;padding:11px 18px;border-radius:10px;font-weight:600;text-decoration:none;border:1px solid var(--accent)}
+  .btn.primary{background:var(--accent);color:#fff}
+  .btn.ghost{background:transparent;color:var(--accent)}
+
+  section{padding:40px 0}
+  h2{font-size:26px;margin:0 0 6px;letter-spacing:-.01em}
+  .sub{color:var(--muted);margin:0 0 22px}
+
+  .app-frame{position:relative;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:#e8eeec;box-shadow:0 10px 30px rgba(20,32,29,.08)}
+  .app-frame iframe{display:block;width:100%;height:78vh;min-height:560px;border:0}
+  .app-note{font-size:13px;color:var(--muted);margin-top:10px}
+
+  .grid{display:grid;gap:18px}
+  .g3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+  .card h3{margin:0 0 6px;font-size:17px}
+  .card p{margin:0;color:var(--muted);font-size:15px}
+  .num{font-size:30px;font-weight:800;color:var(--accent);line-height:1.1;margin-bottom:4px}
+
+  ol.steps{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+  ol.steps li{counter-increment:s;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 16px 16px 16px;font-size:14px;color:var(--muted)}
+  ol.steps li b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
+  ol.steps li::before{content:counter(s);display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;font-size:13px;margin-bottom:8px}
+
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;font-size:15px}
+  th,td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--line)}
+  th{background:#f0f5f3;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  td.n{font-variant-numeric:tabular-nums}
+  td.best{font-weight:800;color:var(--accent)}
+  tr:last-child td{border-bottom:0}
+  .table-wrap{overflow-x:auto}
+
+  figure{margin:0}
+  figure img{width:100%;display:block;border-radius:var(--radius);border:1px solid var(--line)}
+  figcaption{font-size:13px;color:var(--muted);margin-top:8px}
+
+  pre{margin:0;background:#0f1a17;color:#d7e6e1;border-radius:var(--radius);padding:18px;overflow:auto;font:13px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace}
+  pre .c{color:#7f9a92}
+  pre .k{color:#7dd3c0}
+  pre .s{color:#f2c98b}
+  .code-note{font-size:13px;color:var(--muted);margin-top:10px}
+
+  .callout{border-left:4px solid var(--warn);background:#fff7ed;padding:14px 16px;border-radius:8px;color:#7c2d12;font-size:15px}
+
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--muted);font-size:14px}
+  footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="home" href="https://yasminegarsaa.github.io/">Yasmine Garsaa</a>
+    <nav>
+      <a href="#app">Live app</a>
+      <a href="#results">Results</a>
+      <a href="#method">Method</a>
+      <a href="#code">Code</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <div class="eyebrow">Remote sensing · Machine learning · Google Earth Engine</div>
+    <h1>Mornag Plain: 38 years of land-cover change from space</h1>
+    <p class="lead">Mapping urban growth, agriculture and bare soil in the Mornag plain (south-east of Tunis, Tunisia)
+      from 1985 to 2023 with Landsat 5 and Sentinel-2 imagery, comparing three machine-learning classifiers:
+      Random Forest, CART and Support Vector Machine.</p>
+    <ul class="tags">
+      <li>Google Earth Engine (JavaScript API)</li><li>Landsat 5 TM</li><li>Sentinel-2 MSI</li>
+      <li>Random Forest</li><li>CART</li><li>SVM</li><li>NDVI · MNDWI · IC · EBBI</li><li>ArcGIS</li><li>GPS field survey</li>
+    </ul>
+    <div class="btns">
+      <a class="btn primary" id="open-app" href="https://ee-garsaayasmine.projects.earthengine.app/view/mornag-land-cover" target="_blank" rel="noopener">Open the app full screen ↗</a>
+      <a class="btn ghost" href="#results">See the results</a>
+    </div>
+  </div>
+
+  <section id="app">
+    <div class="wrap">
+      <h2>Explore the maps</h2>
+      <p class="sub">Choose a year and a classifier, switch to spectral indices, swipe between two dates, or click the map to compare the three classifiers at any point.</p>
+      <div class="app-frame">
+        <iframe id="app-iframe" src="https://ee-garsaayasmine.projects.earthengine.app/view/mornag-land-cover"
+                title="Mornag land-cover Earth Engine app" loading="lazy" allowfullscreen></iframe>
+      </div>
+      <p class="app-note">Built and published with Google Earth Engine Apps. If the map stays blank, <a href="https://ee-garsaayasmine.projects.earthengine.app/view/mornag-land-cover" target="_blank" rel="noopener">open it in a new tab</a>.</p>
+    </div>
+  </section>
+
+  <section id="results">
+    <div class="wrap">
+      <h2>Key findings</h2>
+      <p class="sub">What the classified maps show across five dates (1985, 1995, 2005, 2010, 2023).</p>
+      <div class="grid g3">
+        <div class="card"><div class="num">2005</div><h3>Agricultural peak</h3><p>The El Hma dam and hill lakes built from 2002 expanded irrigated land: cultivated area reached its maximum while bare soil hit its minimum.</p></div>
+        <div class="card"><div class="num">↑ Urban</div><h3>Steady urban growth</h3><p>Built-up areas spread from the Tunis suburbs and the coast, densifying existing villages and converting farmland, with the strongest rise after 2010.</p></div>
+        <div class="card"><div class="num">2023</div><h3>Drought signature</h3><p>After a dry 2022/23 season and irrigation restrictions, many cereal and vegetable plots were left uncultivated and appear as bare soil.</p></div>
+      </div>
+
+      <div style="height:26px"></div>
+      <div class="grid g2">
+        <figure>
+          <img src="assets/img/app-swipe.jpg" alt="Swipe comparison of the 1985 and 2023 Random Forest land-cover maps" loading="lazy">
+          <figcaption>Swipe view: 1985 (left) vs 2023 (right), Random Forest. Red = urban, green = agriculture, beige = bare soil.</figcaption>
+        </figure>
+        <figure>
+          <img src="assets/img/app-charts.jpg" alt="Area trends per land-cover group and accuracy per classifier" loading="lazy">
+          <figcaption>Area trend per land-cover group (km²) and overall accuracy of each classifier, computed in Earth Engine.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="accuracy">
+    <div class="wrap">
+      <h2>Classifier accuracy</h2>
+      <p class="sub">Independent validation: each model is trained on 70&nbsp;% of the reference points and tested on the remaining 30&nbsp;% it never saw.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Year</th><th>Sensor</th><th>Random Forest</th><th>CART</th><th>SVM</th></tr></thead>
+          <tbody>
+            <tr><td>1985</td><td>Landsat 5 · 30 m</td><td class="n best">85.5 %</td><td class="n">81.8 %</td><td class="n">80.0 %</td></tr>
+            <tr><td>1995</td><td>Landsat 5 · 30 m</td><td class="n best">80.6 %</td><td class="n">75.0 %</td><td class="n">76.4 %</td></tr>
+            <tr><td>2005</td><td>Landsat 5 · 30 m</td><td class="n">84.9 %</td><td class="n best">87.7 %</td><td class="n">86.3 %</td></tr>
+            <tr><td>2010</td><td>Landsat 5 · 30 m</td><td class="n best">80.5 %</td><td class="n">74.7 %</td><td class="n">78.2 %</td></tr>
+            <tr><td>2023</td><td>Sentinel-2 · 10 m</td><td class="n">76.6 %</td><td class="n">71.4 %</td><td class="n best">83.1 %</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="code-note">Random Forest performs best on the 30 m Landsat archive, while SVM takes the lead on the finer 10 m Sentinel-2 image. Kappa coefficients and per-class producer's / user's accuracies are available in the app.</p>
+    </div>
+  </section>
+
+  <section id="method">
+    <div class="wrap">
+      <h2>Method</h2>
+      <p class="sub">An end-to-end workflow, from image selection to validated maps and change statistics.</p>
+      <ol class="steps">
+        <li><b>Imagery</b>Cloud-free Landsat 5 composites (1985–2010) and a Sentinel-2 surface-reflectance median (2023), all for late spring.</li>
+        <li><b>Spectral indices</b>NDVI, MNDWI, IC and EBBI to read vegetation, water, built-up and bare surfaces when collecting samples.</li>
+        <li><b>Reference data</b>Training points photo-interpreted and checked against DGFT / CRDA maps and a GPS field survey (May 2023).</li>
+        <li><b>Classification</b>Random Forest, CART and SVM trained on the same samples for a fair comparison.</li>
+        <li><b>Validation</b>70/30 split, confusion matrix, overall accuracy, Kappa, per-class accuracy.</li>
+        <li><b>Change analysis</b>Area per class and per date, gains &amp; losses, interpretation with climate and population data.</li>
+      </ol>
+      <div style="height:22px"></div>
+      <div class="callout">Comparing sensors of different resolution (30 m vs 10 m) affects how finely classes such as roads can be separated, so trends are interpreted at the level of broad land-cover groups.</div>
+    </div>
+  </section>
+
+  <section id="code">
+    <div class="wrap">
+      <h2>Code excerpts</h2>
+      <p class="sub">The full processing chain was written in the Google Earth Engine JavaScript API. Two short excerpts:</p>
+      <div class="grid g2">
+        <pre><span class="c">// Spectral indices on a Landsat 5 composite</span>
+<span class="k">var</span> f = image.toFloat();
+<span class="k">var</span> indices = ee.Image.cat(
+  f.normalizedDifference([<span class="s">'B4'</span>, <span class="s">'B3'</span>]).rename(<span class="s">'ndvi'</span>),
+  f.normalizedDifference([<span class="s">'B2'</span>, <span class="s">'B5'</span>]).rename(<span class="s">'mndwi'</span>),
+  f.expression(<span class="s">'3 * G - R - 100'</span>,
+    {G: f.select(<span class="s">'B2'</span>), R: f.select(<span class="s">'B3'</span>)}).rename(<span class="s">'ic'</span>),
+  f.expression(<span class="s">'(SWIR - NIR) / (10 * sqrt(SWIR + TIR))'</span>,
+    {SWIR: f.select(<span class="s">'B5'</span>), NIR: f.select(<span class="s">'B4'</span>),
+     TIR: f.select(<span class="s">'B6'</span>)}).rename(<span class="s">'ebbi'</span>)
+);</pre>
+        <pre><span class="c">// Train three classifiers and test them on unseen points</span>
+<span class="k">var</span> split = samples.randomColumn(<span class="s">'rand'</span>, 42);
+<span class="k">var</span> train = split.filter(ee.Filter.lt(<span class="s">'rand'</span>, 0.7));
+<span class="k">var</span> test  = split.filter(ee.Filter.gte(<span class="s">'rand'</span>, 0.7));
+
+<span class="k">var</span> models = {
+  RF:   ee.Classifier.smileRandomForest(50),
+  CART: ee.Classifier.smileCart(),
+  SVM:  ee.Classifier.libsvm({kernelType: <span class="s">'LINEAR'</span>, cost: 10})
+};
+Object.keys(models).forEach(<span class="k">function</span> (name) {
+  <span class="k">var</span> clf = models[name].train(train, <span class="s">'LC'</span>, bands);
+  <span class="k">var</span> cm = test.classify(clf).errorMatrix(<span class="s">'LC'</span>, <span class="s">'classification'</span>);
+  print(name, cm.accuracy(), cm.kappa());
+});</pre>
+      </div>
+      <p class="code-note">The complete scripts are kept private. They are available on request for academic or professional review.</p>
+    </div>
+  </section>
+
+  <section id="about">
+    <div class="wrap">
+      <h2>About this project</h2>
+      <div class="grid g2">
+        <div class="card">
+          <h3>Context</h3>
+          <p>Engineering final-year project (PFE), Topography &amp; Geomatics, École Supérieure d'Ingénieurs de Medjez El Bab (ESIM), carried out at CERTE, 2023.</p>
+        </div>
+        <div class="card">
+          <h3>Data</h3>
+          <p>USGS Landsat 5 TM, Copernicus Sentinel-2, reference land-use maps from DGFT and CRDA Ben Arous, climate records (CRDA, Tunis-Carthage station), INS population data and a GPS field survey.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2023–2026 Yasmine Garsaa · Topography &amp; Geomatics Engineer</span>
+    <span><a href="https://yasminegarsaa.github.io/">Portfolio</a> · <a href="https://github.com/YasmineGarsaa">GitHub</a></span>
+  </div>
+</footer>
+
+</body>
+</html>
